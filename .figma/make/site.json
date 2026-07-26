@@ -1,0 +1,10 @@
+{
+  "description": "Manage and track small, medium, and large boxes visually with user login and camera control in a sleek yellow, black, and white interface.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
