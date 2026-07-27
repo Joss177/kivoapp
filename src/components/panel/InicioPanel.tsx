@@ -18,7 +18,7 @@ export function InicioPanel({ boxes }: InicioPanelProps) {
           Panel de control
         </p>
         <h2
-          className="text-4xl text-white"
+          className="text-4xl text-black"
           style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, letterSpacing: '0.03em' }}
         >
           Inventario de Cajas

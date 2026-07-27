@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 import models
+from sqlalchemy import func
 import schemas
 from database import engine, get_db, Base
 from auth import hash_contrasena, verificar_contrasena, crear_token
@@ -73,3 +74,27 @@ def login(datos: schemas.LoginRequest, db: Session = Depends(get_db)):
         usuario=usuario_db.usuario,
         nombre=usuario_db.nombre,
     )
+
+
+@app.post("/cajas", response_model=schemas.CajaOut)
+def crear_caja(caja: schemas.CajaCreate, db: Session = Depends(get_db)):
+    nueva_caja = models.Caja(tipo=caja.tipo, color=caja.color)
+    db.add(nueva_caja)
+    db.commit()
+    db.refresh(nueva_caja)
+    return nueva_caja
+
+
+@app.get("/cajas", response_model=list[schemas.CajaOut])
+def listar_cajas(db: Session = Depends(get_db)):
+    return db.query(models.Caja).order_by(models.Caja.fecha_deteccion.desc()).all()
+
+
+@app.get("/cajas/conteo")
+def conteo_cajas(db: Session = Depends(get_db)):
+    resultados = (
+        db.query(models.Caja.color, func.count(models.Caja.id))
+        .group_by(models.Caja.color)
+        .all()
+    )
+    return {color: cantidad for color, cantidad in resultados}

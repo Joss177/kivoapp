@@ -1,3 +1,4 @@
+from datetime import datetime
 from pydantic import BaseModel
 
 
@@ -27,3 +28,18 @@ class LoginResponse(BaseModel):
     token_type: str = "bearer"
     usuario: str
     nombre: str
+
+
+class CajaCreate(BaseModel):
+    tipo: str
+    color: str
+
+
+class CajaOut(BaseModel):
+    id: int
+    tipo: str
+    color: str
+    fecha_deteccion: datetime
+
+    class Config:
+        from_attributes = True

@@ -5,16 +5,15 @@ import { Header } from './components/layout/Header'
 import { BottomNav } from './components/layout/BottomNav'
 import { InicioPanel } from './components/panel/InicioPanel'
 import { CamaraPanel } from './components/camera/CamaraPanel'
-import type { BoxCounts } from './types'
+import { useBoxCounts } from './components/auth/useBoxCounts'
 
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(false)
   const [username, setUsername] = useState('')
   const [activeNav, setActiveNav] = useState<'inicio' | 'camara'>('inicio')
 
-  // boxes se actualizará más adelante con los datos que envíe el Arduino
-  const [boxes, setBoxes] = useState<BoxCounts>({ small: 0, medium: 2, large: 4 })
-  void setBoxes
+  // Trae los conteos reales del backend, actualizandose cada 5 segundos
+  const { boxes, error: boxesError } = useBoxCounts()
 
   const [cameraOn, setCameraOn] = useState(false)
   const [cameraError, setCameraError] = useState('')
@@ -85,7 +84,14 @@ export default function App() {
       <Header logo={kivoLogo} username={username} onLogout={handleLogout} />
 
       <main className="flex-1 overflow-auto">
-        {activeNav === 'inicio' && <InicioPanel boxes={boxes} />}
+        {activeNav === 'inicio' && (
+          <>
+            {boxesError && (
+              <p className="text-center text-red-600 text-sm pt-2">{boxesError}</p>
+            )}
+            <InicioPanel boxes={boxes} />
+          </>
+        )}
 
         {activeNav === 'camara' && (
           <CamaraPanel
