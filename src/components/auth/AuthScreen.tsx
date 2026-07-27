@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Field } from './Field'
 import { AuthBtn } from './AuthBtn'
 import { ErrorMsg } from './ErrorMsg'
+import { API_URL } from './config'
 
 interface AuthScreenProps {
   logo: string
@@ -17,25 +18,87 @@ export function AuthScreen({ logo, onLogin, onRegister }: AuthScreenProps) {
   const [regUser, setRegUser] = useState('')
   const [regPass, setRegPass] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+
     if (!username.trim() || !password.trim()) {
       setError('Completa todos los campos')
       return
     }
+
     setError('')
-    onLogin(username)
+    setLoading(true)
+
+    try {
+      const respuesta = await fetch(`${API_URL}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          usuario: username,
+          contrasena: password,
+        }),
+      })
+
+      const datos = await respuesta.json()
+
+      if (!respuesta.ok) {
+        // 401: usuario/contraseña incorrectos, 403: usuario deshabilitado
+        setError(datos.detail || 'No se pudo iniciar sesion')
+        setLoading(false)
+        return
+      }
+
+      // Guarda el token para usarlo despues en llamadas protegidas
+      localStorage.setItem('token', datos.access_token)
+      localStorage.setItem('usuario', datos.usuario)
+      localStorage.setItem('nombre', datos.nombre)
+
+      setLoading(false)
+      onLogin(datos.usuario)
+    } catch (err) {
+      setLoading(false)
+      setError('No se pudo conectar con el servidor. ¿Esta corriendo el backend?')
+    }
   }
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
+
     if (!regName.trim() || !regUser.trim() || !regPass.trim()) {
       setError('Completa todos los campos')
       return
     }
+
     setError('')
-    onRegister(regUser)
+    setLoading(true)
+
+    try {
+      const respuesta = await fetch(`${API_URL}/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nombre: regName,
+          usuario: regUser,
+          contrasena: regPass,
+        }),
+      })
+
+      const datos = await respuesta.json()
+
+      if (!respuesta.ok) {
+        setError(datos.detail || 'No se pudo crear la cuenta')
+        setLoading(false)
+        return
+      }
+
+      setLoading(false)
+      onRegister(datos.usuario)
+    } catch (err) {
+      setLoading(false)
+      setError('No se pudo conectar con el servidor. ¿Esta corriendo el backend?')
+    }
   }
 
   return (
@@ -99,6 +162,7 @@ export function AuthScreen({ logo, onLogin, onRegister }: AuthScreenProps) {
                   onChange={e => setUsername(e.target.value)}
                   placeholder="tu_usuario"
                   className="auth-input"
+                  disabled={loading}
                 />
               </Field>
 
@@ -109,12 +173,13 @@ export function AuthScreen({ logo, onLogin, onRegister }: AuthScreenProps) {
                   onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••"
                   className="auth-input"
+                  disabled={loading}
                 />
               </Field>
 
               {error && <ErrorMsg msg={error} />}
 
-              <AuthBtn label="Entrar" />
+              <AuthBtn label={loading ? 'Entrando...' : 'Entrar'} />
             </form>
           ) : (
             <form onSubmit={handleRegister} className="flex flex-col gap-4">
@@ -135,6 +200,7 @@ export function AuthScreen({ logo, onLogin, onRegister }: AuthScreenProps) {
                   onChange={e => setRegName(e.target.value)}
                   placeholder="Juan García"
                   className="auth-input"
+                  disabled={loading}
                 />
               </Field>
 
@@ -145,6 +211,7 @@ export function AuthScreen({ logo, onLogin, onRegister }: AuthScreenProps) {
                   onChange={e => setRegUser(e.target.value)}
                   placeholder="juan_garcia"
                   className="auth-input"
+                  disabled={loading}
                 />
               </Field>
 
@@ -155,12 +222,13 @@ export function AuthScreen({ logo, onLogin, onRegister }: AuthScreenProps) {
                   onChange={e => setRegPass(e.target.value)}
                   placeholder="••••••••"
                   className="auth-input"
+                  disabled={loading}
                 />
               </Field>
 
               {error && <ErrorMsg msg={error} />}
 
-              <AuthBtn label="Crear cuenta" />
+              <AuthBtn label={loading ? 'Creando cuenta...' : 'Crear cuenta'} />
             </form>
           )}
         </div>
